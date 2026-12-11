@@ -1,3 +1,5 @@
+package interfaz;
+
 import excepciones.OperacionInvalidaException;
 import excepciones.TurnoNoDisponibleException;
 import java.awt.BorderLayout;
