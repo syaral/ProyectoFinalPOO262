@@ -1,3 +1,5 @@
+package interfaz;
+
 import excepciones.OperacionInvalidaException;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
