@@ -1,4 +1,3 @@
-%%writefile src/interfaz/VentanaPrincipal.java
 package interfaz;
 
 import excepciones.OperacionInvalidaException;
