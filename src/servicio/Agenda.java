@@ -1,86 +1,76 @@
 package servicio;
 
+import excepciones.OperacionInvalidaException;
+import excepciones.TurnoNoDisponibleException;
 import modelo.Turno;
 
 public class Agenda {
-    private static final String[] DIAS = {"Lunes", "Martes", "Miércoles", "Jueves", "Viernes"};
-    private static final String[] FRANJAS = {"Mañana", "Tarde", "Noche"};
-    private static final String POSICION_INVALIDA = "Posición inválida: fila de 1 a 5 y columna de 1 a 3.";
+    public static final int FILAS = 5;
+    public static final int COLUMNAS = 3;
 
-    private final Turno[][] turnos;
+    private final Turno[][] matrizTurnos = new Turno[FILAS][COLUMNAS];
+    private final CrearPedido crearPedido;
 
-    public Agenda() {
-        turnos = new Turno[DIAS.length][FRANJAS.length];
-        for (int i = 0; i < DIAS.length; i++) {
-            for (int j = 0; j < FRANJAS.length; j++) {
-                turnos[i][j] = new Turno();
+    public Agenda(CrearPedido crearPedido) {
+        this.crearPedido = crearPedido;
+        inicializarMatriz();
+    }
+
+    private void inicializarMatriz() {
+        for (int f = 0; f < FILAS; f++) {
+            for (int c = 0; c < COLUMNAS; c++) {
+                matrizTurnos[f][c] = new Turno(f, c);
             }
         }
     }
 
-    private boolean posicionValida(int fila, int columna) {
-        return fila >= 1 && fila <= DIAS.length && columna >= 1 && columna <= FRANJAS.length;
+    public Turno getTurno(int fila, int columna) throws OperacionInvalidaException {
+        validarCoordenadas(fila, columna);
+        return matrizTurnos[fila][columna];
     }
 
-    // Dibuja la matriz en consola
-    public String mostrar() {
-        String texto = "Columnas: 1 = Mañana, 2 = Tarde, 3 = Noche\n";
-        for (int i = 0; i < DIAS.length; i++) {
-            String dia = (i + 1) + ". " + DIAS[i];
-            while (dia.length() < 15) {
-                dia += " ";
-            }
-            texto += dia;
-            for (int j = 0; j < FRANJAS.length; j++) {
-                texto += turnos[i][j] + "  ";
-            }
-            texto += "\n";
+    public void reservarTurno(int fila, int columna, String pedidoId)
+            throws OperacionInvalidaException, TurnoNoDisponibleException {
+        validarCoordenadas(fila, columna);
+        Turno turno = matrizTurnos[fila][columna];
+        if (turno.getEstado() != Turno.Estado.LIBRE) {
+            throw new TurnoNoDisponibleException(
+                    "Solo se puede reservar un turno libre. Turno " + turno.getEtiquetaPosicion()
+                            + " esta en estado " + turno.getEstado() + ".");
         }
-        return texto + "L = libre | R = reservado | M = mantenimiento";
+        crearPedido.buscarPorId(pedidoId);
+        turno.setEstado(Turno.Estado.RESERVADO);
+        turno.setPedidoId(pedidoId);
     }
 
-    public String consultar(int fila, int columna) {
-        if (!posicionValida(fila, columna)) {
-            return POSICION_INVALIDA;
+    public void ponerEnMantenimiento(int fila, int columna)
+            throws OperacionInvalidaException, TurnoNoDisponibleException {
+        validarCoordenadas(fila, columna);
+        Turno turno = matrizTurnos[fila][columna];
+        if (turno.getEstado() != Turno.Estado.LIBRE) {
+            throw new TurnoNoDisponibleException(
+                    "Solo se puede poner en mantenimiento un turno libre. Turno " + turno.getEtiquetaPosicion()
+                            + " esta en estado " + turno.getEstado() + ".");
         }
-        Turno turno = turnos[fila - 1][columna - 1];
-        String lugar = DIAS[fila - 1] + " - " + FRANJAS[columna - 1] + ": ";
-        if (turno.getEstado() == Turno.LIBRE) {
-            return lugar + "libre.";
-        }
-        if (turno.getEstado() == Turno.RESERVADO) {
-            return lugar + "reservado para el pedido #" + turno.getNumeroPedido() + ".";
-        }
-        return lugar + "en mantenimiento.";
+        turno.setEstado(Turno.Estado.MANTENIMIENTO);
+        turno.setPedidoId(null);
     }
 
-    public String reservar(int fila, int columna, int numeroPedido) {
-        if (!posicionValida(fila, columna)) {
-            return POSICION_INVALIDA;
+    public void liberarTurno(int fila, int columna)
+            throws OperacionInvalidaException, TurnoNoDisponibleException {
+        validarCoordenadas(fila, columna);
+        Turno turno = matrizTurnos[fila][columna];
+        if (turno.getEstado() == Turno.Estado.LIBRE) {
+            throw new TurnoNoDisponibleException(
+                    "El turno " + turno.getEtiquetaPosicion() + " ya esta libre.");
         }
-        if (turnos[fila - 1][columna - 1].reservar(numeroPedido)) {
-            return "Turno reservado para el pedido #" + numeroPedido + ".";
-        }
-        return "No se puede reservar: el turno no está libre.";
+        turno.setEstado(Turno.Estado.LIBRE);
+        turno.setPedidoId(null);
     }
 
-    public String liberar(int fila, int columna) {
-        if (!posicionValida(fila, columna)) {
-            return POSICION_INVALIDA;
+    private void validarCoordenadas(int fila, int columna) throws OperacionInvalidaException {
+        if (fila < 0 || fila >= FILAS || columna < 0 || columna >= COLUMNAS) {
+            throw new OperacionInvalidaException("Coordenada de turno fuera de rango.");
         }
-        if (turnos[fila - 1][columna - 1].liberar()) {
-            return "Turno liberado.";
-        }
-        return "El turno ya estaba libre.";
-    }
-
-    public String mantenimiento(int fila, int columna) {
-        if (!posicionValida(fila, columna)) {
-            return POSICION_INVALIDA;
-        }
-        if (turnos[fila - 1][columna - 1].ponerEnMantenimiento()) {
-            return "Turno puesto en mantenimiento.";
-        }
-        return "No se puede: el turno está reservado o ya está en mantenimiento.";
     }
 }
