@@ -1,31 +1,48 @@
 package modelo;
 
-public class Placas {
-    private final Energia energia; // composición: la placa tiene un objeto Energia que calcula el cobro de la luz
-    private final Material material; // composición: la placa tiene un objeto Material que calcula el cobro del filamento
-    private final boolean incluirFilamento; //se pregunta si agregar o no filamento para agregarlo al valor de la placa
+public class Placas implements Cotizable {
+    public static final double COSTO_DESGASTE_POR_PLACA = 6000.0;
+    public static final double RECARGO_CADA_10_PLACAS = 5000.0;
 
-    public Placas(Energia energia, Material material, boolean incluirFilamento) {
-        this.energia = energia;
+    private final int cantidad;
+    private final double gramosPorPlaca;
+    private final boolean cobrarFilamento;
+    private final Material material;
+
+    public Placas(int cantidad, double gramosPorPlaca, boolean cobrarFilamento, Material material) {
+        this.cantidad = cantidad;
+        this.gramosPorPlaca = gramosPorPlaca;
+        this.cobrarFilamento = cobrarFilamento;
         this.material = material;
-        this.incluirFilamento = incluirFilamento;
     }
 
-    public Energia getEnergia() {
-        return energia; }
-    public Material getMaterial() {
-        return material; }
+    public int getCantidad() { return cantidad; }
+    public double getGramosPorPlaca() { return gramosPorPlaca; }
+    public boolean isCobrarFilamento() { return cobrarFilamento; }
+    public Material getMaterial() { return material; }
+    public double getGramosTotales() { return cantidad * gramosPorPlaca; }
+    public double getCostoDesgaste() { return cantidad * COSTO_DESGASTE_POR_PLACA; }
 
-    public double costoBasePlaca() {
-        double costoPlaca = energia.cobroEnergia();
-        if (incluirFilamento) {
-            costoPlaca += material.cobroMaterial();
-        }
-        return costoPlaca;
+    public double getCostoFilamento() {
+        if (!cobrarFilamento || material == null) return 0.0;
+        return material.calcularCostoFilamento(getGramosTotales());
+    }
+
+    public double getRecargoPorVolumen() {
+        return (cantidad / 10) * RECARGO_CADA_10_PLACAS;
     }
 
     @Override
-    public String toString() {
-        return energia.toString() + " | " + material.toString() + " | Cobrar filamento: " + (incluirFilamento ? "Sí" : "No");
+    public double calcularCosto() {
+        return getCostoDesgaste() + getCostoFilamento() + getRecargoPorVolumen();
+    }
+
+    @Override
+    public String obtenerResumenCotizacion() {
+        return String.format("%d placa(s) %s (%.1f g/placa): $%.0f",
+                cantidad,
+                material != null ? material.getTipoMaterial() : "Sin filamento",
+                gramosPorPlaca,
+                calcularCosto());
     }
 }
