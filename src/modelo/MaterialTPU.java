@@ -1,19 +1,15 @@
 package modelo;
 
 public class MaterialTPU extends Material {
-    private static final double COSTO_GRAMO = 200;
-
-    public MaterialTPU(double materialGramos) {
-        super(materialGramos);
+    public MaterialTPU(String codigo, String nombre) {
+        super(codigo, nombre, 200.0);
     }
 
     @Override
-    public double cobroMaterial() {
-        return getMaterialGramos() * COSTO_GRAMO;
-    }
+    public String getTipoMaterial() { return "TPU"; }
 
     @Override
-    public String getNombre() {
-        return "TPU";
+    public String getCaracteristicas() {
+        return "Material flexible y elastico para piezas amortiguadoras o sellos.";
     }
 }
