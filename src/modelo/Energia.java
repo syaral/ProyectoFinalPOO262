@@ -1,21 +1,11 @@
 package modelo;
 
 public class Energia {
-    private static final double COSTO_KW = 2000; // costo por kW
-    private static final double GASTO_KW_HORA = 0.3; // consumo de la impresora en kW por hora
-    private final int tiempoMinutos;
+    public static final double POTENCIA_KW = 0.3;
+    public static final double TARIFA_POR_KWH = 2000.0;
 
-    public Energia(int tiempoMinutos) {
-        this.tiempoMinutos = tiempoMinutos;
-    }
-
-    public int getTiempoMinutos() { //se implementa un getter del tiempo para poder saber el tiempo en minutos en otras clases
-        return tiempoMinutos; }
-    public double cobroEnergia() { //se establece el costo de la energia, con respecto al tiempo, para incluirla en el cobro total
-        return (tiempoMinutos * ((GASTO_KW_HORA / 60) * COSTO_KW)); }
-
-    @Override
-    public String toString() {
-        return "Tiempo: " + tiempoMinutos + " min | Luz: $" + cobroEnergia();
+    public double calcularCosto(int minutosImpresion) {
+        double horas = minutosImpresion / 60.0;
+        return horas * POTENCIA_KW * TARIFA_POR_KWH;
     }
 }
