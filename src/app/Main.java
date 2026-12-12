@@ -38,6 +38,4 @@ public class Main {
         });
     }
 }
-```[cite: 1]
 
-<FollowUp label="¿Quieres revisar cómo compilar y probar el Main con el resto de clases?" query="Muéstrame cómo compilar y probar Main.java junto con el resto de clases del proyecto."/>
