@@ -1,54 +1,59 @@
 package modelo;
 
-public class Pedido {
-    private static final int DESGASTE_MAQUINA = 6000;
-    private static final double MANO_OBRA = 3000;
-    private static final int PLACAS_POR_RECARGO = 10;
-    private static final double RECARGO_USO = 5000;
+public class Pedido implements Cotizable {
+    public static final double TARIFA_MANO_OBRA_HORA = 3000.0;
 
-    private final int numeroPedido;
-    private int numPlacas;
-    private int tiempoTotalMinutos;
-    private double subtotalPlacas;
-    private String placasDetalle = "";
+    private final String id;
+    private final int minutosImpresion;
+    private final Placas placas;
+    private final Energia energia;
+    private final double subtotalSinRedondeo;
+    private final double totalRedondeado;
 
-    public Pedido(int numeroPedido) {
-        this.numeroPedido = numeroPedido;
+    public Pedido(String id, int minutosImpresion, Placas placas, Energia energia) {
+        this.id = id;
+        this.minutosImpresion = minutosImpresion;
+        this.placas = placas;
+        this.energia = energia;
+        this.subtotalSinRedondeo = calcularSubtotalInterno();
+        this.totalRedondeado = redondearHaciaArribaCentena(this.subtotalSinRedondeo);
     }
 
-    public int getNumeroPedido() {
-        return numeroPedido; }
-
-    public void agregarPlaca(Placas placa) {
-        numPlacas++;
-        tiempoTotalMinutos += placa.getEnergia().getTiempoMinutos();
-        subtotalPlacas += placa.costoBasePlaca();
-        placasDetalle += "  [Placa #" + numPlacas + "] -> " + placa + "\n";
+    public Pedido(String id, int minutosImpresion, Placas placas, Energia energia,
+                  double subtotalSinRedondeo, double totalRedondeado) {
+        this.id = id;
+        this.minutosImpresion = minutosImpresion;
+        this.placas = placas;
+        this.energia = energia;
+        this.subtotalSinRedondeo = subtotalSinRedondeo;
+        this.totalRedondeado = totalRedondeado;
     }
 
-    // Regla de negocio: $5.000 por cada 10 placas completas del pedido
-    public double calcularRecargoUso() {
-        double recargo = 0;
-        if (numPlacas >= PLACAS_POR_RECARGO) {
-            recargo = (numPlacas / PLACAS_POR_RECARGO) * RECARGO_USO;
-        }
-        return recargo;
+    private double calcularSubtotalInterno() {
+        return energia.calcularCosto(minutosImpresion)
+                + (minutosImpresion / 60.0) * TARIFA_MANO_OBRA_HORA
+                + placas.calcularCosto();
     }
 
-    public double calcularCostoPedido() {
-        double manoObra = (tiempoTotalMinutos / 60.0) * MANO_OBRA;
-        double subtotal = DESGASTE_MAQUINA * numPlacas + manoObra + subtotalPlacas + calcularRecargoUso();
-        return Math.ceil(subtotal / 100) * 100;
+    public static double redondearHaciaArribaCentena(double valor) {
+        return Math.ceil(valor / 100.0) * 100.0;
     }
+
+    public String getId() { return id; }
+    public int getMinutosImpresion() { return minutosImpresion; }
+    public Placas getPlacas() { return placas; }
+    public Energia getEnergia() { return energia; }
+    public double getCostoEnergia() { return energia.calcularCosto(minutosImpresion); }
+    public double getCostoManoObra() { return (minutosImpresion / 60.0) * TARIFA_MANO_OBRA_HORA; }
+    public double getSubtotalSinRedondeo() { return subtotalSinRedondeo; }
+    public double getTotalRedondeado() { return totalRedondeado; }
 
     @Override
-    public String toString() {
-        String texto = "Pedido #" + numeroPedido + " | Placas en el pedido: " + numPlacas + "\n"
-                     + placasDetalle
-                     + "Desgaste Máquina: $" + (DESGASTE_MAQUINA * numPlacas) + "\n";
-        if (calcularRecargoUso() > 0) {
-            texto += "Recargo por uso: $" + (long) calcularRecargoUso() + "\n";
-        }
-        return texto + "COSTO TOTAL PEDIDO: $" + (long) calcularCostoPedido();
+    public double calcularCosto() { return totalRedondeado; }
+
+    @Override
+    public String obtenerResumenCotizacion() {
+        return String.format("Pedido %s | Placas: %d | Tiempo: %d min | Total: $%.0f",
+                id, placas.getCantidad(), minutosImpresion, totalRedondeado);
     }
 }
