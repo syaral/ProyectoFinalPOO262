@@ -1,19 +1,15 @@
 package modelo;
 
 public class MaterialPLA extends Material {
-    private static final double COSTO_GRAMO = 100;
-
-    public MaterialPLA(double materialGramos) {
-        super(materialGramos);
+    public MaterialPLA(String codigo, String nombre) {
+        super(codigo, nombre, 100.0);
     }
 
     @Override
-    public double cobroMaterial() {
-        return getMaterialGramos() * COSTO_GRAMO;
-    }
+    public String getTipoMaterial() { return "PLA"; }
 
     @Override
-    public String getNombre() {
-        return "PLA";
+    public String getCaracteristicas() {
+        return "Facil impresion, baja deformacion, ideal para prototipos y figuras.";
     }
 }
