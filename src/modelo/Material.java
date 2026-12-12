@@ -1,24 +1,29 @@
 package modelo;
 
 public abstract class Material {
-    public static final double MAX_GRAMOS_PLACA = 750; // límite de peso por placa
-    private final double materialGramos;
+    private final String codigo;
+    private final String nombre;
+    private final double precioPorGramo;
 
-    public Material(double materialGramos) {
-        this.materialGramos = materialGramos;
+    protected Material(String codigo, String nombre, double precioPorGramo) {
+        this.codigo = codigo;
+        this.nombre = nombre;
+        this.precioPorGramo = precioPorGramo;
     }
 
-    public double getMaterialGramos() {
-        return materialGramos;
+    public String getCodigo() { return codigo; }
+    public String getNombre() { return nombre; }
+    public double getPrecioPorGramo() { return precioPorGramo; }
+
+    public double calcularCostoFilamento(double gramos) {
+        return gramos * precioPorGramo;
     }
 
-    // Cada tipo de material calcula su cobro a su manera
-    public abstract double cobroMaterial();
-
-    public abstract String getNombre();
+    public abstract String getTipoMaterial();
+    public abstract String getCaracteristicas();
 
     @Override
     public String toString() {
-        return getNombre() + " | Peso: " + materialGramos + " g | Filamento: $" + cobroMaterial();
+        return String.format("%s (%s) - $%.0f/g", nombre, getTipoMaterial(), precioPorGramo);
     }
 }
