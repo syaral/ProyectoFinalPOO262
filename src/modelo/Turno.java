@@ -1,52 +1,61 @@
 package modelo;
 
-public class Turno {
-    public static final char LIBRE = 'L';
-    public static final char RESERVADO = 'R';
-    public static final char MANTENIMIENTO = 'M';
-
-    private char estado;
-    private int numeroPedido;
-
-    public Turno() {
-        this.estado = LIBRE;
-        this.numeroPedido = 0;
+public class Turno implements Cotizable {
+    public enum Estado {
+        LIBRE,
+        RESERVADO,
+        MANTENIMIENTO
     }
 
-    public char getEstado() { return estado; }
-    public int getNumeroPedido() { return numeroPedido; }
+    private final int fila;
+    private final int columna;
+    private Estado estado;
+    private String pedidoId;
 
-    // Solo se puede reservar un turno libre
-    public boolean reservar(int numeroPedido) {
-        if (estado != LIBRE) {
-            return false;
-        }
-        estado = RESERVADO;
-        this.numeroPedido = numeroPedido;
-        return true;
+    public Turno(int fila, int columna) {
+        this.fila = fila;
+        this.columna = columna;
+        this.estado = Estado.LIBRE;
+        this.pedidoId = null;
     }
 
-    // Libera un turno reservado o termina un mantenimiento
-    public boolean liberar() {
-        if (estado == LIBRE) {
-            return false;
-        }
-        estado = LIBRE;
-        numeroPedido = 0;
-        return true;
+    public int getFila() {
+        return fila;
     }
 
-    // Solo se puede poner en mantenimiento un turno libre
-    public boolean ponerEnMantenimiento() {
-        if (estado != LIBRE) {
-            return false;
-        }
-        estado = MANTENIMIENTO;
-        return true;
+    public int getColumna() {
+        return columna;
+    }
+
+    public String getEtiquetaPosicion() {
+        return String.format("F%d-C%d", fila + 1, columna + 1);
+    }
+
+    public Estado getEstado() {
+        return estado;
+    }
+
+    public void setEstado(Estado estado) {
+        this.estado = estado;
+    }
+
+    public String getPedidoId() {
+        return pedidoId;
+    }
+
+    public void setPedidoId(String pedidoId) {
+        this.pedidoId = pedidoId;
     }
 
     @Override
-    public String toString() {
-        return "[ " + estado + " ]";
+    public double calcularCosto() {
+        return 0.0;
     }
-}
+
+    @Override
+    public String obtenerResumenCotizacion() {
+        if (estado == Estado.RESERVADO) {
+            return String.format("Turno %s: RESERVADO (Pedido %s)", getEtiquetaPosicion(), pedidoId);
+        }
+        return String.format("Turno %s: %s", getEtiquetaPosicion(), estado);
+    }
