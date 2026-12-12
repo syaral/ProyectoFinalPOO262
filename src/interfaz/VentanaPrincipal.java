@@ -24,7 +24,6 @@ import servicio.ResumenDia;
 public class VentanaPrincipal extends JFrame {
     private final CrearPedido crearPedido;
     private final ResumenDia resumenDia;
-    private final Catalogo catalogo;
     private final Agenda agenda;
     private final GestorArchivos gestorArchivos;
 
@@ -35,13 +34,11 @@ public class VentanaPrincipal extends JFrame {
     private final PanelPedidos panelPedidos;
     private final PanelAgenda panelAgenda;
     private final PanelCatalogoResumen panelCatalogoResumen;
-
     public VentanaPrincipal(CrearPedido crearPedido, ResumenDia resumenDia,
                             Catalogo catalogo, Agenda agenda, GestorArchivos gestorArchivos) {
         super("Sistema de Impresion 3D - Entrega Final");
         this.crearPedido = crearPedido;
         this.resumenDia = resumenDia;
-        this.catalogo = catalogo;
         this.agenda = agenda;
         this.gestorArchivos = gestorArchivos;
 

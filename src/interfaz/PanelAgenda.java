@@ -1,7 +1,6 @@
 package interfaz;
 
 import excepciones.OperacionInvalidaException;
-import excepciones.TurnoNoDisponibleException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -95,7 +94,7 @@ public class PanelAgenda extends JPanel {
         try {
             agenda.reservarTurno(filaSeleccionada, columnaSeleccionada, (String) cmbPedidos.getSelectedItem());
             if (onCambioAgenda != null) onCambioAgenda.run();
-        } catch (OperacionInvalidaException | TurnoNoDisponibleException ex) {
+        } catch (OperacionInvalidaException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Agenda", JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -104,7 +103,7 @@ public class PanelAgenda extends JPanel {
         try {
             agenda.ponerEnMantenimiento(filaSeleccionada, columnaSeleccionada);
             if (onCambioAgenda != null) onCambioAgenda.run();
-        } catch (OperacionInvalidaException | TurnoNoDisponibleException ex) {
+        } catch (OperacionInvalidaException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Agenda", JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -113,7 +112,7 @@ public class PanelAgenda extends JPanel {
         try {
             agenda.liberarTurno(filaSeleccionada, columnaSeleccionada);
             if (onCambioAgenda != null) onCambioAgenda.run();
-        } catch (OperacionInvalidaException | TurnoNoDisponibleException ex) {
+        } catch (OperacionInvalidaException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Agenda", JOptionPane.WARNING_MESSAGE);
         }
     }

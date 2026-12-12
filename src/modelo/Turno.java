@@ -59,3 +59,4 @@ public class Turno implements Cotizable {
         }
         return String.format("Turno %s: %s", getEtiquetaPosicion(), estado);
     }
+}

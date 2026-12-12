@@ -1,4 +1,4 @@
-package serivicio;
+package servicio;
 
 import excepciones.OperacionInvalidaException;
 import java.util.ArrayList;
