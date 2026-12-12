@@ -1,116 +1,105 @@
 package servicio;
 
-import java.util.Scanner;
+import excepciones.OperacionInvalidaException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import modelo.Energia;
 import modelo.Material;
-import modelo.MaterialPETG;
-import modelo.MaterialPLA;
-import modelo.MaterialTPU;
 import modelo.Pedido;
 import modelo.Placas;
 
 public class CrearPedido {
-    public static Pedido nuevoPedido(Scanner scanner, int numeroPedido) {
-        Pedido pedido = new Pedido(numeroPedido);
+    public static final int MIN_PLACAS = 1;
+    public static final int MAX_PLACAS = 100;
+    public static final int MIN_MINUTOS = 1;
+    public static final int MAX_MINUTOS = 10000;
+    public static final double MAX_GRAMOS_POR_PLACA = 750.0;
 
-        // Cantidad de placas (1-100)
-        int numPlacas = 0;
-        while (numPlacas < 1 || numPlacas > 100) {
-            System.out.print("¿Cuántas placas de impresión tiene este pedido? (1-100): ");
-            if (scanner.hasNextInt()) {
-                numPlacas = scanner.nextInt();
-                if (numPlacas < 1 || numPlacas > 100) {
-                    System.out.println("   Cantidad inválida: debe estar entre 1 y 100.");
-                }
-            } else {
-                scanner.next();
-                System.out.println("   Entrada inválida: escriba un número entero.");
-            }
+    private final List<Pedido> pedidos = new ArrayList<>();
+    private final Map<String, Pedido> pedidosPorId = new HashMap<>();
+    private int contadorSecuencial = 1;
+
+    public Pedido validarYCalcular(int cantidadPlacas, int minutosImpresion,
+                                   boolean cobrarFilamento, Material material,
+                                   double gramosPorPlaca) throws OperacionInvalidaException {
+        if (cantidadPlacas < MIN_PLACAS || cantidadPlacas > MAX_PLACAS) {
+            throw new OperacionInvalidaException(
+                    "La cantidad de placas debe estar entre " + MIN_PLACAS + " y " + MAX_PLACAS + ".");
         }
-
-        // Cobrar filamento (1 = Sí, 2 = No)
-        int opcionFilamento = 0;
-        while (opcionFilamento != 1 && opcionFilamento != 2) {
-            System.out.print("¿Cobrar filamento en este pedido? (1. Sí, 2. No): ");
-            if (scanner.hasNextInt()) {
-                opcionFilamento = scanner.nextInt();
-                if (opcionFilamento != 1 && opcionFilamento != 2) {
-                    System.out.println("   Opción inválida: escriba 1 o 2.");
-                }
-            } else {
-                scanner.next();
-                System.out.println("   Entrada inválida: escriba 1 o 2.");
-            }
+        if (minutosImpresion < MIN_MINUTOS || minutosImpresion > MAX_MINUTOS) {
+            throw new OperacionInvalidaException(
+                    "El tiempo de impresion debe estar entre " + MIN_MINUTOS + " y " + MAX_MINUTOS + " minutos.");
         }
-        boolean conFilamento = (opcionFilamento == 1);
+        if (gramosPorPlaca <= 0.0 || gramosPorPlaca > MAX_GRAMOS_POR_PLACA) {
+            throw new OperacionInvalidaException(
+                    "El peso por placa debe ser mayor que 0 y maximo " + (int) MAX_GRAMOS_POR_PLACA + " g.");
+        }
+        if (cobrarFilamento && material == null) {
+            throw new OperacionInvalidaException("Debe elegir un material si activa el cobro de filamento.");
+        }
+        Placas placas = new Placas(cantidadPlacas, gramosPorPlaca, cobrarFilamento, material);
+        Energia energia = new Energia();
+        String idTemporal = "PED-" + String.format("%03d", contadorSecuencial);
+        return new Pedido(idTemporal, minutosImpresion, placas, energia);
+    }
 
-        for (int i = 1; i <= numPlacas; i++) {
-            System.out.println("\n-> DATOS DE LA PLACA #" + i + ":");
+    public Pedido registrarPedido(int cantidadPlacas, int minutosImpresion,
+                                  boolean cobrarFilamento, Material material,
+                                  double gramosPorPlaca) throws OperacionInvalidaException {
+        Pedido borrador = validarYCalcular(cantidadPlacas, minutosImpresion, cobrarFilamento, material, gramosPorPlaca);
+        String idAsignado = generarSiguienteId();
+        Pedido definitivo = new Pedido(idAsignado, minutosImpresion, borrador.getPlacas(), borrador.getEnergia());
+        agregarPedidoCargado(definitivo);
+        return definitivo;
+    }
 
-            // Tiempo de impresión (1-10000 minutos)
-            int minutos = 0;
-            while (minutos < 1 || minutos > 10000) {
-                System.out.print("   Tiempo de impresión (en minutos): ");
-                if (scanner.hasNextInt()) {
-                    minutos = scanner.nextInt();
-                    if (minutos < 1 || minutos > 10000) {
-                        System.out.println("   Tiempo inválido: debe estar entre 1 y 10000 minutos.");
-                    }
-                } else {
-                    scanner.next();
-                    System.out.println("   Entrada inválida: escriba un número entero.");
-                }
-            }
+    public void agregarPedidoCargado(Pedido pedido) {
+        pedidos.add(pedido);
+        pedidosPorId.put(pedido.getId(), pedido);
+        int numero = extraerNumero(pedido.getId());
+        if (numero >= contadorSecuencial) {
+            contadorSecuencial = numero + 1;
+        }
+    }
 
-            // Tipo de material (1 = PLA, 2 = PETG, 3 = TPU)
-            int tipoMaterial = 0;
-            while (tipoMaterial < 1 || tipoMaterial > 3) {
-                System.out.print("   Material (1. PLA, 2. PETG, 3. TPU): ");
-                if (scanner.hasNextInt()) {
-                    tipoMaterial = scanner.nextInt();
-                    if (tipoMaterial < 1 || tipoMaterial > 3) {
-                        System.out.println("   Opción inválida: escriba 1, 2 o 3.");
-                    }
-                } else {
-                    scanner.next();
-                    System.out.println("   Entrada inválida: escriba 1, 2 o 3.");
-                }
-            }
+    public void reemplazarPedidos(List<Pedido> cargados) {
+        pedidos.clear();
+        pedidosPorId.clear();
+        contadorSecuencial = 1;
+        for (Pedido p : cargados) {
+            agregarPedidoCargado(p);
+        }
+    }
 
-            // Peso de la pieza (mayor que 0 y máximo 750 g)
-            double gramos = 0;
-            while (gramos <= 0 || gramos > Material.MAX_GRAMOS_PLACA) {
-                System.out.print("   Peso de la pieza (en gramos, máximo 750): ");
-                if (scanner.hasNextDouble()) {
-                    gramos = scanner.nextDouble();
-                    if (gramos <= 0 || gramos > Material.MAX_GRAMOS_PLACA) {
-                        System.out.println("   Peso inválido: debe ser mayor que 0 y máximo 750 g.");
-                    }
-                } else {
-                    scanner.next();
-                    System.out.println("   Entrada inválida: escriba un número.");
-                }
-            }
-
-            // Se crea la subclase según lo elegido; desde aquí todo es de tipo Material
-            Material material;
-            switch (tipoMaterial) {
-                case 1:
-                    material = new MaterialPLA(gramos);
-                    break;
-                case 2:
-                    material = new MaterialPETG(gramos);
-                    break;
-                default:
-                    material = new MaterialTPU(gramos);
-                    break;
-            }
-
-            Energia energia = new Energia(minutos);
-            Placas placa = new Placas(energia, material, conFilamento);
-
-            pedido.agregarPlaca(placa);
+    public Pedido buscarPorId(String id) throws OperacionInvalidaException {
+        if (id == null || id.isBlank()) {
+            throw new OperacionInvalidaException("Seleccione un pedido registrado.");
+        }
+        Pedido pedido = pedidosPorId.get(id.trim());
+        if (pedido == null) {
+            throw new OperacionInvalidaException("El pedido '" + id + "' no existe.");
         }
         return pedido;
+    }
+
+    public List<Pedido> getPedidos() {
+        return Collections.unmodifiableList(pedidos);
+    }
+
+    private String generarSiguienteId() {
+        String id = "PED-" + String.format("%03d", contadorSecuencial);
+        contadorSecuencial++;
+        return id;
+    }
+
+    private int extraerNumero(String id) {
+        try {
+            return Integer.parseInt(id.replace("PED-", "").trim());
+        } catch (NumberFormatException e) {
+            return contadorSecuencial;
+        }
     }
 }

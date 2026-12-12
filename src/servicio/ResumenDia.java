@@ -1,30 +1,30 @@
-package servicio;
-
+import java.util.List;
 import modelo.Pedido;
 
 public class ResumenDia {
-    private int pedidosAtendidos;
-    private double totalVendido;
-    private String detallePedidos = "";
+    private final CrearPedido crearPedido;
 
-    public void registrarPedido(Pedido pedido) {
-        pedidosAtendidos++;
-        totalVendido += pedido.calcularCostoPedido();
-        detallePedidos += "\n--- " + pedido + "\n";
+    public ResumenDia(CrearPedido crearPedido) {
+        this.crearPedido = crearPedido;
     }
 
-    public int getPedidosAtendidos() { return pedidosAtendidos; }
-    public double getTotalVendido() { return totalVendido; }
+    public int getPedidosAtendidos() {
+        return crearPedido.getPedidos().size();
+    }
 
-    @Override
-    public String toString() {
-        if (pedidosAtendidos == 0) {
-            return "No hay pedidos registrados en el día de hoy.";
+    public double getTotalVendido() {
+        double suma = 0.0;
+        for (Pedido p : crearPedido.getPedidos()) {
+            suma += p.getTotalRedondeado();
         }
-        return "=== RESUMEN DEL DÍA ===\n"
-             + detallePedidos
-             + "\n=================================\n"
-             + "Pedidos atendidos: " + pedidosAtendidos + "\n"
-             + "Vendido: $" + (long) totalVendido;
+        return Pedido.redondearHaciaArribaCentena(suma);
+    }
+
+    public double getTicketPromedio() {
+        List<Pedido> lista = crearPedido.getPedidos();
+        if (lista.isEmpty()) {
+            return 0.0;
+        }
+        return getTotalVendido() / lista.size();
     }
 }
