@@ -7,9 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import modelo.Energia;
-import modelo.Material;
 import modelo.Pedido;
-import modelo.Placas;
+import modelo.Placa;
 
 public class CrearPedido {
     public static final int MIN_PLACAS = 1;
@@ -22,36 +21,29 @@ public class CrearPedido {
     private final Map<String, Pedido> pedidosPorId = new HashMap<>();
     private int contadorSecuencial = 1;
 
-    public Pedido validarYCalcular(int cantidadPlacas, int minutosImpresion,
-                                   boolean cobrarFilamento, Material material,
-                                   double gramosPorPlaca) throws OperacionInvalidaException {
-        if (cantidadPlacas < MIN_PLACAS || cantidadPlacas > MAX_PLACAS) {
-            throw new OperacionInvalidaException(
-                    "La cantidad de placas debe estar entre " + MIN_PLACAS + " y " + MAX_PLACAS + ".");
+    public Pedido validarYCalcular(List<Placa> placas) throws OperacionInvalidaException {
+        if (placas == null || placas.size() < MIN_PLACAS || placas.size() > MAX_PLACAS) {
+            throw new OperacionInvalidaException("La cantidad de placas debe estar entre " + MIN_PLACAS + " y " + MAX_PLACAS + ".");
         }
-        if (minutosImpresion < MIN_MINUTOS || minutosImpresion > MAX_MINUTOS) {
-            throw new OperacionInvalidaException(
-                    "El tiempo de impresion debe estar entre " + MIN_MINUTOS + " y " + MAX_MINUTOS + " minutos.");
+        for (Placa p : placas) {
+            if (p.getMinutosImpresion() < MIN_MINUTOS || p.getMinutosImpresion() > MAX_MINUTOS) {
+                throw new OperacionInvalidaException("Placa #" + p.getNumeroPlaca() + ": el tiempo debe estar entre " + MIN_MINUTOS + " y " + MAX_MINUTOS + " minutos.");
+            }
+            if (p.getGramos() <= 0.0 || p.getGramos() > MAX_GRAMOS_POR_PLACA) {
+                throw new OperacionInvalidaException("Placa #" + p.getNumeroPlaca() + ": el peso debe ser mayor que 0 y maximo " + (int) MAX_GRAMOS_POR_PLACA + " g.");
+            }
+            if (p.isCobrarFilamento() && p.getMaterial() == null) {
+                throw new OperacionInvalidaException("Placa #" + p.getNumeroPlaca() + ": debe elegir un material si cobra filamento.");
+            }
         }
-        if (gramosPorPlaca <= 0.0 || gramosPorPlaca > MAX_GRAMOS_POR_PLACA) {
-            throw new OperacionInvalidaException(
-                    "El peso por placa debe ser mayor que 0 y maximo " + (int) MAX_GRAMOS_POR_PLACA + " g.");
-        }
-        if (cobrarFilamento && material == null) {
-            throw new OperacionInvalidaException("Debe elegir un material si activa el cobro de filamento.");
-        }
-        Placas placas = new Placas(cantidadPlacas, gramosPorPlaca, cobrarFilamento, material);
-        Energia energia = new Energia();
         String idTemporal = "PED-" + String.format("%03d", contadorSecuencial);
-        return new Pedido(idTemporal, minutosImpresion, placas, energia);
+        return new Pedido(idTemporal, placas, new Energia());
     }
 
-    public Pedido registrarPedido(int cantidadPlacas, int minutosImpresion,
-                                  boolean cobrarFilamento, Material material,
-                                  double gramosPorPlaca) throws OperacionInvalidaException {
-        Pedido borrador = validarYCalcular(cantidadPlacas, minutosImpresion, cobrarFilamento, material, gramosPorPlaca);
+    public Pedido registrarPedido(List<Placa> placas) throws OperacionInvalidaException {
+        Pedido borrador = validarYCalcular(placas);
         String idAsignado = generarSiguienteId();
-        Pedido definitivo = new Pedido(idAsignado, minutosImpresion, borrador.getPlacas(), borrador.getEnergia());
+        Pedido definitivo = new Pedido(idAsignado, borrador.getPlacas(), borrador.getEnergia());
         agregarPedidoCargado(definitivo);
         return definitivo;
     }
@@ -66,12 +58,16 @@ public class CrearPedido {
     }
 
     public void reemplazarPedidos(List<Pedido> cargados) {
-        pedidos.clear();
-        pedidosPorId.clear();
-        contadorSecuencial = 1;
+        limpiarHistorial();
         for (Pedido p : cargados) {
             agregarPedidoCargado(p);
         }
+    }
+
+    public void limpiarHistorial() {
+        pedidos.clear();
+        pedidosPorId.clear();
+        contadorSecuencial = 1;
     }
 
     public Pedido buscarPorId(String id) throws OperacionInvalidaException {
