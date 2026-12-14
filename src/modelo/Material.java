@@ -5,6 +5,7 @@ public abstract class Material {
     private final String nombre;
     private final double precioPorGramo;
 
+    // Clase abstracta: no se instancia directamente, define atributos comunes e implementa Cotizable
     protected Material(String codigo, String nombre, double precioPorGramo) {
         this.codigo = codigo;
         this.nombre = nombre;
