@@ -13,7 +13,8 @@ import servicio.ResumenDia;
 
 public class Main {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
+        SwingUtilities.invokeLater(() -> { 
+            //Uso de lambdas para instaciacion de objetos e inicializacion de ventana principal
             Catalogo catalogo = new Catalogo();
             CrearPedido crearPedido = new CrearPedido();
             ResumenDia resumenDia = new ResumenDia(crearPedido);
@@ -22,7 +23,8 @@ public class Main {
 
             VentanaPrincipal ventana = new VentanaPrincipal(
                     crearPedido, resumenDia, catalogo, agenda, gestorArchivos);
-
+            //Busca archivos previos,si no los encuentra o hay fallas en la carga
+            //Controla el fallo por medio de una excepcion en una estructura try-catch
             try {
                 gestorArchivos.cargarTodo(crearPedido, agenda, catalogo);
                 ventana.refrescarVistas();
@@ -34,7 +36,7 @@ public class Main {
                         JOptionPane.WARNING_MESSAGE);
             }
 
-            ventana.setVisible(true);
+            ventana.setVisible(true); 
         });
     }
 }
